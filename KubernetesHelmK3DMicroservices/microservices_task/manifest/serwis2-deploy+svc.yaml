@@ -1,0 +1,52 @@
+--- # Manifest obiektu typu deployment dla serwisu nr. 2
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-service
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 1
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app: user-service
+  template:
+    metadata:
+      labels:
+        app: user-service
+    spec:
+      containers:
+        - name: user-service
+          image: k3d-labsk8s-registry:5050/users:1.1
+          resources: {}
+          ports:
+            - name: http-port
+              containerPort: 8000
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: http-port
+            initialDelaySeconds: 10
+            periodSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http-port
+            initialDelaySeconds: 10
+            periodSeconds: 3
+---
+kind: Service
+apiVersion: v1
+metadata:
+  name: user-service
+spec:
+  selector:
+    app: user-service
+  type: NodePort
+  ports:
+    - port: 8000
+      targetPort: http-port
+      name: user-port

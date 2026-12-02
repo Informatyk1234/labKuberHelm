@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment # Typ obiektu do utworzenia
+metadata:
+  name: postgres # Nazwa Deploymentu
+  namespace: database # Przestrzen nazw, w ktorej zostanie utworzony Deployment
+spec:
+  replicas: 1 # Liczba replik (Podow) utworzonych przez Deployment
+  selector:
+    matchLabels:
+      app: postgres # Deployment bedzie zarzadzal Podami z etykieta 'app' o wartosci 'postgres'
+  template:
+    metadata:
+      labels:
+        app: postgres # Etykieta, ktora zostanie dodana do kazdego Podu utworzonego przez ten Deployment
+    spec:
+      containers:
+        - name: postgres # Nazwa kontenera w Podzie
+          image: postgres:15.1 # Obraz kontenera do uzycia
+          imagePullPolicy: "IfNotPresent" # Polityka pobierania obrazow.
+          resources:
+            requests:
+              memory: "64Mi" # Zadeklarowana ilosc pamieci, ktora kontener bedzie potrzebowac do dzialania
+              cpu: "250m" # Zadeklarowana moc procesora, ktora kontener bedzie potrzebowac do dzialania
+            limits:
+              memory: "128Mi" # Maksymalna ilosc pamieci, ktora moze zuzywac kontener
+              cpu: "500m" # Maksymalna moc procesora, ktora moze zuzywac kontener
+          ports:
+            - containerPort: 5432 # Port, na ktorym aplikacja w kontenerze bedzie sluchac
+              name: postgres-port # Nazwa dla tego portu
+          envFrom: # Lista zrodel z ktorych nalezy pobrac zmienne srodowiskowe
+            - configMapRef: # Uzycie ConfigMapy jako zrodla zmiennych srodowiskowych
+                name: postgres-config # Wszystkie pary klucz-wartosc z tej ConfigMapy zostana przeksztalcone w zmienne srodowiskowe

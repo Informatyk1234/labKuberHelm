@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: example-migrations
+  namespace: {{ .Values.global.namespace }}
+data:
+{{ (.Files.Glob "migrations/*").AsConfig | indent 2 }}

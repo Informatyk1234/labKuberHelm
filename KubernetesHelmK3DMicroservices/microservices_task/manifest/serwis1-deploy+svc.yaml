@@ -1,0 +1,53 @@
+# Manifest obiektu typu deployment dla serwisu nr. 1
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: message-service # nazwa obiektu deployment
+spec:
+  replicas: 1 # Liczba replik, ktore maja dzialac jednoczesnie
+  selector: # Wyszukuje konkrenty szablon aplikacji na podstawie wybranej strategii wyszukiwania
+    matchLabels: # strategia wyszukiwania, ktora sprawdza etykiety ustawione w polu template.metadata.labels
+      app: message-service # Wyszukuje takie szablony, gdzie istnieje etykieta 'app' o wartosci 'message-service'
+  template:
+    metadata:
+      labels:
+        app: message-service
+    spec:
+      containers:
+        - name: message-service # nazwa kontenera w podzie
+          image: k3d-labsk8s-registry:5050/messages:1.0 # repozytorium i tag obrazu dockerowego dla definiowanego kontenera
+          env: # Definiowanie zmiennych srodowiskowych w kontenerze
+            - name: SERWIS2_URL # Nazwa zmiennej
+              value: "http://user-service:8000" # Wartosc zmiennej, k8s sam rozwiazuje nazwy serwisow na okreslone ip, co pozwala na ich wykorzystanie jako url
+          resources: {} # Dla tych laboratoriow nie jest konieczne ustawianie ograniczen zasobow, jednak w srodowisku produkcyjnym jest to zalecane
+          ports:
+            - name: http-port
+              containerPort: 8000
+          livenessProbe: # Specjalna funkcja K8s, ktora wykonuje zapytania co jakis czas by zweryfikowac czy pod dziala
+            httpGet: # Weryfikacja po przez wykonanie zapytania http na port ustawiony dla serwisu
+              path: /-/healthy # Endpoint, ktory sygnalizuje dzialanie aplikacji
+              port: http-port # Nadana nazwa portu
+            initialDelaySeconds: 10 # Czas oczekiwania przez ktory po uruchomieniu nastepuje oczekiwanie przed 1. uruchomieniem funkcji
+            periodSeconds: 3 # Czas co ile wykonuje sie zapytanie
+          readinessProbe: # Specjalna funkcja K8s, ktora przy utworzeniu poda sprawdza czy aplikacja jest juz gotowa do dzialania
+            httpGet:
+              path: /-/ready # Endpoint, ktory sygnalizuje gotowosc
+              port: http-port # Nadana nazwa portu
+            initialDelaySeconds: 10 # Czas oczekiwania przez ktory po uruchomieniu nastepuje oczekiwanie przed 1. uruchomieniem funkcji
+            periodSeconds: 3 # Czas co ile wykonuje sie zapytanie w przypadku nie otrzymania poprawnej odpowiedzi
+---
+# Obiekt Service dla mikroserwisu wiadomosci, ktory przekierowuje port
+# kontenera do wewnatrz klastra, zeby moglbyc dostepny dla innych podow.
+kind: Service
+apiVersion: v1
+metadata:
+  name: message-service # Nazwa obiektu service
+spec:
+  selector: # Wyszukuje odpowiedni obiekt deployment na podstawie zdefiniowanej etykiety
+    app: message-service # wyszukuje deplotment, gdzie istnieje etykieta 'app' o wartosci 'message-service'
+  type: NodePort # Typ serwisu oznaczajacy przekierowanie portu tylko na poziomie wezla klastra,
+  # nie tworzy jednak Load Balancera i nie wystawia portu po za node na zewnatrz
+  ports:
+    - port: 8000 # Port, ktory bedzie wystawiany
+      targetPort: http-port # nazwa portu, ktory jest przekierowany na port wpisany w polu 'port'
+      name: message-port # nazwa nowego portu

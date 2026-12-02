@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress # Defininiuje manifest dla ingress controllera, dziala on na zasadach reverse proxy/api gateway, obsluguje tez load balancing dla zdefiniowanych przez nas serwisow.
+metadata:
+  name: services-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
+    nginx.ingress.kubernetes.io/use-regex: "true" # Pozwala na uzycie regexu w sciezce
+    nginx.ingress.kubernetes.io/rewrite-target: /$2 # Wybiera grupe regex, ktora ma byc nadpisana w urlu (indeksacja od 1)
+spec:
+  ingressClassName: nginx # wybiera klase kontrolera ingress - na tym laboratorium wykorzystujemy kontroler nginx
+  rules: # zasady rozwiazywania sciezek URL
+    - host: localhost # host, po ktorym bedzie nastepowalo rozwiazywanie sciezek URL, mozna tu dac np. nasza domene np. api.domena.pl. NginxIngress nasluchuje domyslnie na porcie 80 oraz 443.
+      http:
+        paths:
+          - path: /api/users(/|$)(.*) # sciezka dla serwisu uzytkownikow
+            pathType: ImplementationSpecific # typ w przypadku gdy chcemy wykorzystywac opcje nginx kontrolera
+            backend:
+              service:
+                name: user-service # nazwa obiektu typu service do, ktorego chcemy sie podlaczyc
+                port:
+                  number: 8000 # port, na ktorym nasluchuje serwis
+          - path: /api/messages(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: message-service
+                port:
+                  number: 8000

@@ -1,0 +1,6 @@
+global:
+  namespace: "database"
+
+migrator:
+  direction: "up"
+  image: "k3d-labsk8s-registry:5050/migrator:1.0"

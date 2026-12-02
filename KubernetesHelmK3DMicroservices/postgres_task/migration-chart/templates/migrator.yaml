@@ -1,0 +1,67 @@
+apiVersion: batch/v1
+kind: Job # Typ obiektu do utworzenia
+metadata:
+  name: migrator # Nazwa dla Joba
+  namespace: {{ .Values.global.namespace }} # Przestrzen nazw, w ktorej zostanie utworzony Job 
+  labels: # Etykiety dla Job
+    app: {{ .Chart.Name }}
+    release: {{ .Release.Name }}
+spec:
+  template: # Szablon dla podow tworzonych przez Joba
+    metadata: 
+      labels: # Etykiety dla Poda
+        app: {{ .Chart.Name }}
+        release: {{ .Release.Name }}
+    spec:
+      restartPolicy: Never # Polityka restartu (w tym przypadku nigdy nie restartuj)
+      shareProcessNamespace: true # Wlaczenie wspoldzielenia przestrzeni nazw procesow miedzy kontenerami w obrebie danego Pod
+      containers: 
+      - name: migrator # Nazwa kontenera w Podzie
+        image: {{ .Values.migrator.image }} # Obraz kontenera do uzycia
+        imagePullPolicy: IfNotPresent # Polityka pobierania obrazow
+        command: 
+          - /bin/program # Komenda uruchamiana w kontenerze
+        env: # Zmienne srodowiskowe dla kontenera
+        - name: DB_USER # Nazwa zmiennej srodowiskowej
+          valueFrom: # zrodlo wartosci dla zmiennej srodowiskowej
+            secretKeyRef: # Uzycie Secretu jako zrodla zmiennych srodowiskowych
+              name: postgresql # Nazwa Secretu
+              key: postgresql-username # Klucz w Secrecie
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgresql
+              key: postgresql-password
+        - name: DB_HOST
+          valueFrom:
+            secretKeyRef:
+              name: postgresql
+              key: postgresql-serviceName
+        - name: DB_PORT
+          valueFrom:
+            secretKeyRef:
+              name: postgresql
+              key: postgresql-servicePort
+        - name: DB_NAME
+          valueFrom:
+            secretKeyRef:
+              name: postgresql
+              key: postgresql-db-name
+        - name: DB_SSL
+          valueFrom:
+            secretKeyRef:
+              name: postgresql
+              key: postgresql-sslMode
+        - name: DB_SSLROOTCERT
+          value: "none"
+        - name: MIGRATION_PATH
+          value: "example"
+        - name: DIRECTION
+          value: {{ .Values.migrator.direction }}
+        volumeMounts: # Punkty montowania woluminow
+        - name: example # Nazwa woluminu
+          mountPath: /migrate/new-migrations/example # sciezka montowania
+      volumes: # Definicje woluminow
+      - name: example
+        configMap: # Uzycie ConfigMap jako woluminu
+          name: example-migrations # Nazwa ConfigMapy
